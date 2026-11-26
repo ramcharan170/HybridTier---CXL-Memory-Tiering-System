@@ -1,6 +1,6 @@
-// Systems Engineering Workbench Palette
-// Neutral ink, slate, terracotta, cobalt, olive
-const palette = ['#2563eb', '#d97706', '#059669', '#7c3aed', '#dc2626', '#475569'];
+// Pure Dark Monochromatic Telemetry Palette
+// White, silver-slate, cool cyan, graphite, steel
+const palette = ['#ffffff', '#94a3b8', '#38bdf8', '#64748b', '#cbd5e1', '#475569'];
 
 const chartInstances = new Map();
 
@@ -81,11 +81,11 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = '11px ui-monospace, "SF Mono", monospace';
 
-    // Rulers / Gridlines
+    // Rulers / Gridlines (Deep subtle slate)
     for (let i = 0; i <= 4; i++) {
       const val = (maxY * i) / 4;
       const py = y(val);
-      ctx.strokeStyle = '#e2e8f0';
+      ctx.strokeStyle = '#1e1e24';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(left, py);
@@ -98,7 +98,7 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
     }
 
     // Baseline axis
-    ctx.strokeStyle = '#94a3b8';
+    ctx.strokeStyle = '#33333a';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(left, bottom);
@@ -107,6 +107,7 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
 
     // Axis bounds labels
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#94a3b8';
     ctx.fillText('0', left, 162);
     ctx.textAlign = 'right';
     ctx.fillText(String(maxX), right, 162);
@@ -125,11 +126,11 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
       ctx.restore();
     }
 
-    // Phase Shift marker
+    // Phase Shift marker (Crisp White/Silver dashed line)
     if (shift > 0) {
       const sx = x(shift);
       ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = '#9333ea';
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(sx, top);
@@ -137,7 +138,7 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#7e22ce';
+      ctx.fillStyle = '#e2e8f0';
       ctx.textAlign = 'left';
       ctx.fillText('Phase Shift', Math.min(sx + 4, right - 68), top + 10);
     }
@@ -154,15 +155,17 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
         points.forEach(([a, b]) => {
           const bx = x(a);
           ctx.fillStyle = color;
-          ctx.fillRect(bx - barWidth / 2, y(b), barWidth, bottom - y(b));
+          ctx.beginPath();
+          ctx.roundRect(bx - barWidth / 2, y(b), barWidth, bottom - y(b), [2, 2, 0, 0]);
+          ctx.fill();
 
-          ctx.fillStyle = '#1e293b';
+          ctx.fillStyle = '#f8fafc';
           ctx.textAlign = 'center';
           ctx.fillText(Number(b.toPrecision(3)), bx, Math.max(top + 10, y(b) - 6));
         });
       } else if (points.length) {
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(x(points[0][0]), y(points[0][1]));
         for (let i = 1; i < points.length; i++) {
@@ -189,7 +192,7 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
           }
           if (closest) {
             ctx.beginPath();
-            ctx.arc(x(closest[0]), y(closest[1]), 4, 0, 2 * Math.PI);
+            ctx.arc(x(closest[0]), y(closest[1]), 4.5, 0, 2 * Math.PI);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
             ctx.strokeStyle = color;
@@ -203,7 +206,7 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
 
     // Crosshair and Tooltip
     if (instance.hoverX !== null && instance.hoverX >= left && instance.hoverX <= right && hoveredValues.length) {
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 2]);
       ctx.beginPath();
@@ -218,12 +221,17 @@ export function chart(container, id, title, series, shift = 0, options = {}) {
       const bx = Math.max(left, Math.min(right - textW - 12, instance.hoverX - textW / 2));
       const by = top + 2;
 
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(bx - 4, by, textW + 12, 19);
+      ctx.fillStyle = '#0a0a0c';
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx - 4, by, textW + 12, 20, 3);
+      ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
-      ctx.fillText(tooltipText, bx + 2, by + 13);
+      ctx.fillText(tooltipText, bx + 2, by + 14);
     }
   }
 
