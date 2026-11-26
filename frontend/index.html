@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HybridTier · CXL Memory Tiering Simulator</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script type="module" src="/assets/app.js"></script></head>
+<body>
+<header><div class="lockup"><span class="mark" aria-hidden="true">HT</span><div><h1>HybridTier</h1>
+<p>Adaptive CXL Memory Tiering Simulator</p></div></div><span class="mode">● Software simulation</span></header>
+<main>
+<nav aria-label="Workspace"><button class="tab active" data-tab="lab">Simulation</button><button class="tab" data-tab="compare">Comparison</button><button class="tab" data-tab="learn">Education</button></nav>
+<p id="status" role="status">Loading configuration…</p>
+<section id="lab" class="workspace">
+<aside class="panel settings"><h2>Configuration</h2><form id="config">
+<div id="primary" class="fields"></div><details><summary>Advanced parameters</summary><div id="advanced" class="fields"></div></details>
+<label>Trace CSV <input id="trace" type="file" accept=".csv,text/csv"></label>
+<button id="start" type="submit" disabled>Start simulation</button></form></aside>
+<div class="dashboard">
+<div class="panel controls"><button id="pause" disabled>Pause</button><button id="resume" disabled>Resume</button>
+<button id="step" disabled>Step</button><button id="reset">Reset</button><label>Speed <select id="speed" aria-label="Speed"><option value="400">½×</option><option value="200" selected>1×</option><option value="100">2×</option><option value="40">5×</option></select></label><span id="position">Awaiting a run</span></div>
+<div class="cards" id="cards"></div>
+<div class="twocol"><article class="panel"><h2>Fast tier <span>DRAM</span></h2><p id="fastCount">—</p><div id="fast" class="cells"></div></article>
+<article class="panel"><h2>Slow tier <span>CXL memory</span></h2><p id="slowCount">—</p><div id="slow" class="cells"></div></article></div>
+<p class="legend"><span class="hot">Hot</span><span class="cold">Cold</span><span class="chance">Second chance</span><span class="promoted">Promoted</span><span class="demoted">Demoted</span> <span>Cells show a representative subset.</span></p>
+<div class="twocol"><article class="panel"><h2>Page inspector</h2><label>Page ID <select id="page" disabled></select></label><dl id="inspect"></dl><ol id="history"></ol></article>
+<article class="panel"><h2>Simulation events</h2><ol id="events" aria-label="Simulation events"></ol></article></div>
+<div class="twocol charts" id="timeline"></div>
+<details class="panel"><summary>Final run metrics</summary><dl id="metrics"></dl></details>
+</div></section>
+<section id="compare" class="hidden"><article class="panel"><h2>Algorithm comparison</h2>
+<p>Runs use the same configured workload, seed, and initial placement. Results include modeled latency and measured simulator runtime.</p>
+<button id="benchmark" disabled>Run full benchmark</button> <button id="exportJson" disabled>Export JSON</button> <button id="exportCsv" disabled>Export CSV</button>
+</article><div class="twocol charts" id="comparison"></div><div class="panel tableWrap"><table id="results"></table></div></section>
+<section id="learn" class="hidden"><div class="twocol">
+<article class="panel"><h2>Counting Bloom filter lab</h2><form id="demo">
+<label>Filter <select name="type"><option>blocked</option><option>standard</option></select></label>
+<label>Page ID <input name="page" type="number" min="0" max="4294967295" value="104" required></label>
+<label>Increments <input name="increments" type="number" min="0" max="50" value="18" required></label>
+<label>Cooling passes <input name="coolings" type="number" min="0" max="8" value="2" required></label>
+<button type="submit">Run filter demo</button></form><p id="demoInfo"></p><ol id="demoSteps"></ol></article>
+<article class="panel"><h2>Operating systems concepts</h2><dl id="glossary"></dl></article></div></section>
+</main></body></html>
+
