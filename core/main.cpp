@@ -32,7 +32,7 @@ static Config parse(const std::vector<std::string>& args) {
         {"demote",{&c.demote,0,50000}},{"shift",{&c.shift,0,250000}},{"hashes",{&c.hashes,1,8}},
         {"counters",{&c.counters,0,4000000}},{"momentum_min",{&c.momentum_min,1,4000000}}
     };
-    bool hasSlow=false,hasShift=false,hasDemote=false;
+    bool hasSlow=false,hasShift=false,hasDemote=false,hasFreqPeriod=false,hasMomPeriod=false;
     for(size_t i=0;i<args.size();i+=2) {
         if(i+1>=args.size()) throw std::runtime_error("Expected --option value");
         std::string key=args[i],value=args[i+1];
@@ -42,6 +42,7 @@ static Config parse(const std::vector<std::string>& args) {
             auto [field,low,high]=integers.at(key);
             *field=integer(value,low,high);
             hasSlow|=key=="slow"; hasShift|=key=="shift"; hasDemote|=key=="demote";
+            hasFreqPeriod|=key=="frequency_period"; hasMomPeriod|=key=="momentum_period";
         } else if(key=="seed") {
             auto seed=decimal(value);
             if(seed>4294967295ULL) throw std::runtime_error("Seed out of range");
@@ -56,6 +57,9 @@ static Config parse(const std::vector<std::string>& args) {
     if(!hasSlow) c.slow=std::max(1,c.pages-c.fast);
     if(!hasShift) c.shift=c.accesses/2;
     if(!hasDemote) c.demote=std::min(c.demote,c.fast);
+    if(!hasFreqPeriod) c.frequency_period=std::max(100,c.accesses/5);
+    if(!hasMomPeriod) c.momentum_period=std::max(20,c.accesses/125);
+    if(c.frequency_period<c.momentum_period) c.frequency_period=c.momentum_period;
     if(c.fast>c.pages || c.fast+c.slow<c.pages || c.demote<c.promo ||
        c.demote>c.fast || c.fast_ns>c.slow_ns ||
        c.frequency_period<c.momentum_period ||

@@ -95,7 +95,7 @@ class Simulator {
     void histogram() {
         if(!frequency) return;
         std::array<int,16> bins{};
-        for(int id=0;id<c.pages;++id) ++bins[f.get(id)];
+        for(int id=0;id<c.pages;++id) ++bins[f.get(id,false)];
         int free=c.fast-occupied;
         int budget=std::max(1,c.fast-(free<c.promo ? c.demote : 0));
         threshold=2;
@@ -107,7 +107,7 @@ class Simulator {
             }
             threshold=score;
             for(int id=0;id<c.pages;++id)
-                if(f.get(id)==score && --budget==0){tie=id;break;}
+                if(f.get(id,false)==score && --budget==0){tie=id;break;}
             break;
         }
     }
@@ -262,10 +262,10 @@ class Simulator {
         if(span>0) {
             std::iota(ranking.begin(),ranking.end(),0);
             auto before=[&](int a,int b){return window[a]!=window[b]?window[a]>window[b]:a<b;};
-            std::partial_sort(ranking.begin(),ranking.begin()+c.fast,ranking.end(),before);
+            std::partial_sort(ranking.begin(),ranking.begin()+std::min(c.fast,int(ranking.size())),ranking.end(),before);
         }
         int observed=0,correct=0;
-        if(span) for(int i=0;i<c.fast && window[ranking[i]]>0;++i) {
+        if(span) for(int i=0;i<std::min(c.fast,int(ranking.size())) && window[ranking[i]]>0;++i) {
             ++observed;
             correct+=pages[ranking[i]].fast;
         }

@@ -19,6 +19,35 @@ DEFAULT = dict(pages=10000, fast=2000, slow=8000, accesses=100000, page_size=409
                second_interval=1500, second_chance=1, promo=1, demote=8, shift=50000,
                hashes=4, counters=0, momentum_min=1024, seed=42, error=.001, skew=1.15,
                workload="dynamic", algorithm="blocked")
+PRESETS = {
+    "quick": {
+        "name": "Quick Demo (Default)",
+        "config": dict(pages=10000, fast=2000, slow=8000, accesses=100000, page_size=4096,
+                       fast_ns=80, slow_ns=160, migration_ns=800, bandwidth=0, sample=1,
+                       batch=250, frequency_period=20000, momentum_period=800, momentum_threshold=3,
+                       second_interval=1500, second_chance=1, promo=1, demote=8, shift=50000,
+                       hashes=4, counters=0, momentum_min=1024, seed=42, error=.001, skew=1.15,
+                       workload="dynamic", algorithm="blocked")
+    },
+    "realistic": {
+        "name": "Realistic CXL Tiering (High Penalty)",
+        "config": dict(pages=10000, fast=2000, slow=8000, accesses=100000, page_size=4096,
+                       fast_ns=80, slow_ns=300, migration_ns=4000, bandwidth=32, sample=1,
+                       batch=250, frequency_period=20000, momentum_period=800, momentum_threshold=3,
+                       second_interval=1500, second_chance=1, promo=1, demote=8, shift=50000,
+                       hashes=4, counters=0, momentum_min=1024, seed=42, error=.001, skew=1.15,
+                       workload="dynamic", algorithm="blocked")
+    },
+    "sparse": {
+        "name": "Sparse PEBS Sampling (1-in-16)",
+        "config": dict(pages=10000, fast=2000, slow=8000, accesses=100000, page_size=4096,
+                       fast_ns=80, slow_ns=300, migration_ns=4000, bandwidth=32, sample=16,
+                       batch=64, frequency_period=1250, momentum_period=50, momentum_threshold=3,
+                       second_interval=1500, second_chance=1, promo=1, demote=8, shift=50000,
+                       hashes=4, counters=0, momentum_min=1024, seed=42, error=.001, skew=1.15,
+                       workload="dynamic", algorithm="blocked")
+    }
+}
 ALGORITHMS = ("static", "lru", "frequency", "momentum", "exact", "standard", "blocked")
 WORKLOADS = ("uniform", "zipf", "static", "dynamic", "sequential", "bursty", "trace")
 GATE = BoundedSemaphore(1)
@@ -143,6 +172,11 @@ def health():
 @app.get("/api/default-config")
 def defaults():
     return jsonify(DEFAULT)
+
+
+@app.get("/api/presets")
+def presets():
+    return jsonify(PRESETS)
 
 
 @app.post("/api/simulation/start")

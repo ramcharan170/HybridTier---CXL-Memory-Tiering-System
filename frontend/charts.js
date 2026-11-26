@@ -1,54 +1,246 @@
-const palette = ['#54dfc0','#ffb36f','#9caaff','#f594c1','#d8e886','#7fbafa','#e6b3ff'];
+// Systems Engineering Workbench Palette
+// Neutral ink, slate, terracotta, cobalt, olive
+const palette = ['#2563eb', '#d97706', '#059669', '#7c3aed', '#dc2626', '#475569'];
 
-export function chart(container, title, series, shift=0) {
-  const article = document.createElement('article');
-  article.className = 'panel';
-  const heading = document.createElement('h2');
-  heading.textContent = title;
-  const canvas = document.createElement('canvas');
-  canvas.width = 560;
-  canvas.height = 180;
-  canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label', title);
-  const keys = document.createElement('div');
-  keys.className = 'keys';
-  article.append(heading, canvas, keys);
-  container.append(article);
+const chartInstances = new Map();
+
+export function chart(container, id, title, series, shift = 0, options = {}) {
+  let instance = chartInstances.get(id);
+
+  if (!instance || instance.container !== container) {
+    const article = document.createElement('article');
+    article.className = 'panel chart-panel';
+    article.id = 'chart-' + id;
+
+    const header = document.createElement('div');
+    header.className = 'chart-header';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const valueBadge = document.createElement('span');
+    valueBadge.className = 'chart-badge';
+    valueBadge.id = 'badge-' + id;
+    header.append(heading, valueBadge);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 560;
+    canvas.height = 185;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', title);
+
+    const keys = document.createElement('div');
+    keys.className = 'keys';
+
+    article.append(header, canvas, keys);
+    container.append(article);
+
+    instance = {
+      container,
+      article,
+      canvas,
+      ctx: canvas.getContext('2d'),
+      keys,
+      badge: valueBadge,
+      heading,
+      hoverX: null
+    };
+
+    // Attach listeners once
+    canvas.onmousemove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scale = canvas.width / rect.width;
+      instance.hoverX = (e.clientX - rect.left) * scale;
+      if (instance.lastRender) instance.lastRender();
+    };
+
+    canvas.onmouseleave = () => {
+      instance.hoverX = null;
+      if (instance.lastRender) instance.lastRender();
+    };
+
+    chartInstances.set(id, instance);
+  }
+
+  instance.heading.textContent = title;
+  const canvas = instance.canvas;
+  const ctx = instance.ctx;
+
   const flat = series.flatMap(item => item.points).filter(point => Number.isFinite(point[1]));
-  if (!flat.length) return;
-  const left=49, right=545, top=12, bottom=150;
-  const maxX=Math.max(1,shift,...flat.map(point=>point[0]));
-  const maxY=Math.max(1,...flat.map(point=>point[1]));
-  const x = value => left + value / maxX * (right-left);
-  const y = value => bottom - value / maxY * (bottom-top);
-  const ctx = canvas.getContext('2d');
-  ctx.font='12px monospace';
-  for(let i=0;i<=4;i++){
-    const value=maxY*i/4, pos=y(value);
-    ctx.strokeStyle='#26384a';ctx.beginPath();ctx.moveTo(left,pos);ctx.lineTo(right,pos);ctx.stroke();
-    ctx.fillStyle='#adc0d3';ctx.fillText(Number(value.toPrecision(3)),3,pos+4);
+  if (!flat.length) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    instance.keys.replaceChildren();
+    return;
   }
-  ctx.fillText('0',left,168);
-  ctx.textAlign='right';ctx.fillText(String(maxX),right,168);ctx.textAlign='left';
-  if(shift>0){
-    ctx.setLineDash([4,4]);ctx.strokeStyle='#c5a1ef';ctx.beginPath();
-    ctx.moveTo(x(shift),top);ctx.lineTo(x(shift),bottom);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='#c5a1ef';ctx.fillText('shift',Math.min(x(shift)+4,right-32),top+9);
-  }
-  series.forEach((line,index)=>{
-    const color=palette[index%palette.length];
-    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;
-    const points=line.points.filter(point=>Number.isFinite(point[1]));
-    if(line.bar){
-      for(const [a,b] of points)ctx.fillRect(x(a)-8,y(b),16,bottom-y(b));
-    }else if(points.length){
-      ctx.beginPath();ctx.moveTo(x(points[0][0]),y(points[0][1]));
-      for(const [a,b] of points.slice(1))ctx.lineTo(x(a),y(b));
+
+  const left = 54, right = 544, top = 18, bottom = 144;
+  const maxX = Math.max(1, shift, ...flat.map(point => point[0]));
+  const maxY = Math.max(1, ...flat.map(point => point[1]));
+  const x = value => left + (value / maxX) * (right - left);
+  const y = value => bottom - (value / maxY) * (bottom - top);
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '11px ui-monospace, "SF Mono", monospace';
+
+    // Rulers / Gridlines
+    for (let i = 0; i <= 4; i++) {
+      const val = (maxY * i) / 4;
+      const py = y(val);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left, py);
+      ctx.lineTo(right, py);
       ctx.stroke();
-      if(points.length===1){ctx.beginPath();ctx.arc(x(points[0][0]),y(points[0][1]),3,0,2*Math.PI);ctx.fill();}
+
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'right';
+      ctx.fillText(Number(val.toPrecision(3)), left - 8, py + 4);
     }
-    const key=document.createElement('span');key.className='key';key.style.color=color;
-    key.textContent='● '+line.name;keys.append(key);
-  });
+
+    // Baseline axis
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left, bottom);
+    ctx.lineTo(right, bottom);
+    ctx.stroke();
+
+    // Axis bounds labels
+    ctx.textAlign = 'left';
+    ctx.fillText('0', left, 162);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(maxX), right, 162);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(options.xLabel || 'Accesses', (left + right) / 2, 162);
+
+    if (options.yLabel) {
+      ctx.save();
+      ctx.translate(14, (top + bottom) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(options.yLabel, 0, 0);
+      ctx.restore();
+    }
+
+    // Phase Shift marker
+    if (shift > 0) {
+      const sx = x(shift);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#9333ea';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, top);
+      ctx.lineTo(sx, bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#7e22ce';
+      ctx.textAlign = 'left';
+      ctx.fillText('Phase Shift', Math.min(sx + 4, right - 68), top + 10);
+    }
+
+    // Data Series
+    const hoveredValues = [];
+
+    series.forEach((line, idx) => {
+      const color = palette[idx % palette.length];
+      const points = line.points.filter(p => Number.isFinite(p[1]));
+
+      if (line.bar) {
+        const barWidth = Math.max(16, Math.min(32, (right - left) / (points.length * 2.2)));
+        points.forEach(([a, b]) => {
+          const bx = x(a);
+          ctx.fillStyle = color;
+          ctx.fillRect(bx - barWidth / 2, y(b), barWidth, bottom - y(b));
+
+          ctx.fillStyle = '#1e293b';
+          ctx.textAlign = 'center';
+          ctx.fillText(Number(b.toPrecision(3)), bx, Math.max(top + 10, y(b) - 6));
+        });
+      } else if (points.length) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x(points[0][0]), y(points[0][1]));
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(x(points[i][0]), y(points[i][1]));
+        }
+        ctx.stroke();
+
+        // Single dot if only one point
+        if (points.length === 1) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x(points[0][0]), y(points[0][1]), 3.5, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+
+        // Closest point for tooltip
+        if (instance.hoverX !== null) {
+          const targetVal = ((instance.hoverX - left) / (right - left)) * maxX;
+          let closest = points[0];
+          let minDist = Math.abs(closest[0] - targetVal);
+          for (const p of points) {
+            const dist = Math.abs(p[0] - targetVal);
+            if (dist < minDist) { minDist = dist; closest = p; }
+          }
+          if (closest) {
+            ctx.beginPath();
+            ctx.arc(x(closest[0]), y(closest[1]), 4, 0, 2 * Math.PI);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            hoveredValues.push({ name: line.name, val: closest[1], access: closest[0] });
+          }
+        }
+      }
+    });
+
+    // Crosshair and Tooltip
+    if (instance.hoverX !== null && instance.hoverX >= left && instance.hoverX <= right && hoveredValues.length) {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      ctx.moveTo(instance.hoverX, top);
+      ctx.lineTo(instance.hoverX, bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const tooltipText = `@${hoveredValues[0].access}: ` + hoveredValues.map(h => `${h.name}: ${Number(h.val.toPrecision(3))}`).join(' | ');
+      ctx.font = '11px ui-monospace, "SF Mono", monospace';
+      const textW = ctx.measureText(tooltipText).width;
+      const bx = Math.max(left, Math.min(right - textW - 12, instance.hoverX - textW / 2));
+      const by = top + 2;
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(bx - 4, by, textW + 12, 19);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'left';
+      ctx.fillText(tooltipText, bx + 2, by + 13);
+    }
+  }
+
+  instance.lastRender = draw;
+  draw();
+
+  // Update Legend
+  instance.keys.replaceChildren(...series.map((line, idx) => {
+    const color = palette[idx % palette.length];
+    const span = document.createElement('span');
+    span.className = 'key';
+    span.style.color = color;
+    span.textContent = '■ ' + line.name;
+    return span;
+  }));
 }
 
+export function clearChartInstances() {
+  chartInstances.clear();
+}
